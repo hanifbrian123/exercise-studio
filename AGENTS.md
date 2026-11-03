@@ -12,6 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 1. User & Communication Profile
 - **Primary Goal:** Learning React, TypeScript, Next.js (App Router), and Prisma through hands-on, practical development of the Lumina Exam Studio application.
+- **Previous Background:** The user has a background in **Laravel** (PHP, MVC, Blade, Eloquent ORM). Where applicable, connect Next.js/React/Prisma concepts to familiar Laravel patterns (e.g. comparing App Router file routing to `routes/web.php` + Controllers, Server Components to Blade templates, and Prisma to Eloquent models/migrations) to accelerate conceptual understanding.
 - **Language Learning (English Practice):** The user's native language is Indonesian and they are actively practicing English in this workspace.
   - **Correction Policy:** Whenever the user writes a message with grammatical slips, unnatural phrasing, or unclear sentences, provide a friendly, constructive "English Feedback" section at the top or bottom of your response with gentle corrections and natural phrasing suggestions. Always remain encouraging and supportive.
 
