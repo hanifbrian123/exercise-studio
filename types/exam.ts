@@ -50,8 +50,8 @@ export interface QuestionSet {
   readonly description: string;
   readonly settings: QuestionSetSettings;
   readonly questions: readonly Question[];
-  readonly createdAt?: Date | string;
-  readonly updatedAt?: Date | string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 }
 
 /**
@@ -91,7 +91,7 @@ export interface AttemptSummary {
   readonly unansweredCount: number;
   readonly totalQuestions: number;
   readonly timeElapsedSeconds: number;
-  readonly completedAt: Date | string;
+  readonly completedAt: Date;
   readonly finishReason: 'manual' | 'timeout';
 }
 
