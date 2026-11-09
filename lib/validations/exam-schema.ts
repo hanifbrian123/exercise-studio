@@ -58,7 +58,7 @@ export const questionSchema = z
       const choiceId = question.choices[index].id;
       if (choiceIds.has(choiceId)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `Duplicate choice ID "${choiceId}" found in question "${question.id}"`,
           path: ['choices', index, 'id'],
         });
@@ -71,7 +71,7 @@ export const questionSchema = z
       const answerId = question.trueAnswer[index];
       if (!choiceIds.has(answerId)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `trueAnswer ID "${answerId}" does not match any choice ID in question "${question.id}"`,
           path: ['trueAnswer', index],
         });
@@ -81,7 +81,7 @@ export const questionSchema = z
     // 3. If select_one, ensure exactly 1 true answer is specified
     if (question.selectionType === 'select_one' && question.trueAnswer.length > 1) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `Question "${question.id}" has selectionType "select_one", so it cannot have more than one trueAnswer`,
         path: ['trueAnswer'],
       });
@@ -120,3 +120,4 @@ export const importQuestionSetSchema = z.object({
 export type ImportQuestionSetInput = z.infer<typeof importQuestionSetSchema>;
 export type QuestionInput = z.infer<typeof questionSchema>;
 export type ChoiceInput = z.infer<typeof choiceSchema>;
+
