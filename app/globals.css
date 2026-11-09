@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core "Marina" Palette */
+  --marina-cream: #fff1e7;
+  --marina-sky: #b5d2e6;
+  --marina-ocean: #326080;
+  --marina-teak: #805232;
+
+  /* Semantic UI Tokens derived from Marina Palette */
+  --background: #fff1e7;
+  --foreground: #1c3140;
+  --foreground-muted: #526a7a;
+  --surface: #ffffff;
+  --surface-muted: #f7e6da;
+  --border-subtle: #e5d2c4;
+
+  --primary: #326080;
+  --primary-hover: #264b66;
+  --primary-soft: #b5d2e6;
+  --primary-soft-hover: #9fc3dc;
+
+  --accent-warm: #805232;
+  --accent-warm-hover: #684126;
 }
 
 @theme inline {
+  /* Raw Marina Palette Utilities (e.g., bg-marina-cream, text-marina-ocean) */
+  --color-marina-cream: var(--marina-cream);
+  --color-marina-sky: var(--marina-sky);
+  --color-marina-ocean: var(--marina-ocean);
+  --color-marina-teak: var(--marina-teak);
+
+  /* Semantic Theme Utilities (e.g., bg-background, bg-primary, text-foreground) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-foreground-muted: var(--foreground-muted);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border-subtle: var(--border-subtle);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-hover: var(--primary-soft-hover);
+
+  --color-accent-warm: var(--accent-warm);
+  --color-accent-warm-hover: var(--accent-warm-hover);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
