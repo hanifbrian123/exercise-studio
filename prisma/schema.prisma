@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Question selection mode (single radio choice vs. multiple checkbox choices)
+enum SelectionType {
+  select_one
+  at_least_one
+}
+
+/// How an exam attempt ended
+enum FinishReason {
+  manual
+  timeout
+}
+
+/// A collection of questions and default practice settings
+model QuestionSet {
+  id          String @id @default(cuid())
+  title       String
+  description String @default("")
+
+  // Practice Settings (embedded directly on the table for fast reads)
+  hasLimitedDuration Boolean @default(true)
+  durationMinutes    Int     @default(15)
+  randomizeChoices   Boolean @default(false)
+
+  // Timestamps (like Laravel's $table->timestamps())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations (1-to-Many)
+  questions Question[]
+  attempts  Attempt[]
+
+  @@index([createdAt(sort: Desc)])
+}
+
+/// An individual question belonging to a QuestionSet
+model Question {
+  id            String        @id @default(cuid())
+  questionSetId String
+  /// The ID from the imported JSON (e.g. "q1", "q2")
+  questionKey   String
+  questionText  String
+  selectionType SelectionType @default(select_one)
+  /// Preserves the display order of questions within the set
+  orderIndex    Int
+  /// Array of correct choiceKeys (e.g. ["a"] or ["a", "c"])
+  trueAnswerIds String[]
+
+  // Belongs to QuestionSet (cascades on delete)
+  questionSet QuestionSet @relation(fields: [questionSetId], references: [id], onDelete: Cascade)
+
+  // Has many Choices
+  choices Choice[]
+
+  // Ensure questionKey ("q1") is unique within the same QuestionSet
+  @@unique([questionSetId, questionKey])
+  @@index([questionSetId, orderIndex])
+}
+
+/// A selectable option belonging to a Question
+model Choice {
+  id         String @id @default(cuid())
+  questionId String
+  /// The choice ID from the imported JSON (e.g. "a", "b", "c1")
+  choiceKey  String
+  text       String
+  orderIndex Int
+
+  // Belongs to Question (cascades on delete)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  // Ensure choiceKey ("a") is unique within the same Question
+  @@unique([questionId, choiceKey])
+  @@index([questionId, orderIndex])
+}
+
+/// A completed practice exam session
+model Attempt {
+  id                 String       @id @default(cuid())
+  questionSetId      String
+  scorePercentage    Int
+  correctCount       Int
+  wrongCount         Int
+  unansweredCount    Int
+  totalQuestions     Int
+  timeElapsedSeconds Int
+  finishReason       FinishReason @default(manual)
+  completedAt        DateTime     @default(now())
+
+  // Belongs to QuestionSet (cascades on delete)
+  questionSet QuestionSet @relation(fields: [questionSetId], references: [id], onDelete: Cascade)
+
+  // Has many recorded user answers
+  answers AttemptAnswer[]
+
+  @@index([questionSetId, completedAt(sort: Desc)])
+}
+
+/// A user's selected choices and flag state for a single question in an Attempt
+model AttemptAnswer {
+  id                String   @id @default(cuid())
+  attemptId         String
+  questionKey       String
+  selectedChoiceIds String[]
+  isFlagged         Boolean  @default(false)
+
+  // Belongs to Attempt (cascades on delete)
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionKey])
+}
