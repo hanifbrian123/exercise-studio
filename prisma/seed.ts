@@ -166,6 +166,129 @@ const SAMPLE_QUESTION_SETS: SeedQuestionSet[] = [
       },
     ],
   },
+  {
+    title: 'Next.js 16 App Router & React 19 Patterns',
+    description:
+      'Review Server Components, Client Component boundaries, Server Actions, and Suspense streaming in Next.js 16.',
+    settings: {
+      hasLimitedDuration: false,
+      durationMinutes: 20,
+      randomizeChoices: false,
+    },
+    questions: [
+      {
+        id: 'q1',
+        questionText:
+          'In the Next.js App Router, what is every component inside the `app/` directory by default?',
+        selectionType: 'select_one',
+        choices: [
+          { id: 'c1', text: 'A Client Component running in the browser' },
+          { id: 'c2', text: 'A Server Component running only on the server' },
+          { id: 'c3', text: 'A static HTML-only file with no JavaScript' },
+          { id: 'c4', text: 'A REST API Route Handler' },
+        ],
+        trueAnswer: ['c2'],
+      },
+      {
+        id: 'q2',
+        questionText:
+          'When `cacheComponents: true` is enabled in `next.config.ts`, how should you render uncached database data that must be fresh on every request?',
+        selectionType: 'select_one',
+        choices: [
+          {
+            id: 'c1',
+            text: "Export `const dynamic = 'force-dynamic'` from the page.",
+          },
+          {
+            id: 'c2',
+            text: 'Wrap the async data-fetching Server Component in a `<Suspense>` boundary.',
+          },
+          {
+            id: 'c3',
+            text: 'Disable TypeScript strict mode.',
+          },
+          {
+            id: 'c4',
+            text: 'Query Prisma directly inside a `"use client"` component.',
+          },
+        ],
+        trueAnswer: ['c2'],
+      },
+      {
+        id: 'q3',
+        questionText:
+          'Which of the following require adding `"use client"` at the top of a React component file? *(Select all that apply)*',
+        selectionType: 'at_least_one',
+        choices: [
+          { id: 'c1', text: 'Using `useState`, `useReducer`, or `useEffect`' },
+          {
+            id: 'c2',
+            text: 'Attaching browser event handlers like `onClick` or `onChange`',
+          },
+          {
+            id: 'c3',
+            text: 'Rendering static JSX markup with Tailwind CSS classes',
+          },
+          {
+            id: 'c4',
+            text: 'Querying PostgreSQL directly with `prisma.questionSet.findMany()`',
+          },
+        ],
+        trueAnswer: ['c1', 'c2'],
+      },
+    ],
+  },
+  {
+    title: 'English Grammar & Technical Communication',
+    description:
+      'Quick practice on common verb forms, prepositions, and clear phrasing for software engineering discussions.',
+    settings: {
+      hasLimitedDuration: true,
+      durationMinutes: 5,
+      randomizeChoices: true,
+    },
+    questions: [
+      {
+        id: 'q1',
+        questionText:
+          'Choose the most natural sentence when asking an assistant to add data:',
+        selectionType: 'select_one',
+        choices: [
+          { id: 'c1', text: 'Please adding more question set data.' },
+          { id: 'c2', text: 'Please add more question set data.' },
+          { id: 'c3', text: 'Please added more question set data.' },
+          { id: 'c4', text: 'Please to add more question set data.' },
+        ],
+        trueAnswer: ['c2'],
+      },
+      {
+        id: 'q2',
+        questionText:
+          'Which preposition naturally follows **"move on"** when specifying the next topic or milestone?',
+        selectionType: 'select_one',
+        choices: [
+          { id: 'c1', text: 'Let us move on at Milestone 5.' },
+          { id: 'c2', text: 'Let us move on for Milestone 5.' },
+          { id: 'c3', text: 'Let us move on to Milestone 5.' },
+          { id: 'c4', text: 'Let us move on with Milestone 5.' },
+        ],
+        trueAnswer: ['c3'],
+      },
+      {
+        id: 'q3',
+        questionText:
+          'Which sentences use **"have never seen"** or past tense accurately? *(Select all that apply)*',
+        selectionType: 'at_least_one',
+        choices: [
+          { id: 'c1', text: 'I have never seen this TypeScript syntax before.' },
+          { id: 'c2', text: 'I accidentally removed a question set.' },
+          { id: 'c3', text: 'I never see this syntax before.' },
+          { id: 'c4', text: 'Why did that error happen?' },
+        ],
+        trueAnswer: ['c1', 'c2', 'c4'],
+      },
+    ],
+  },
 ];
 
 async function main(): Promise<void> {
