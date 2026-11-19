@@ -1,5 +1,34 @@
 import { prisma } from '@/lib/prisma';
-import type { AttemptSummary, QuestionSet, QuestionSetSummary } from '@/types/exam';
+import type { Attempt as PrismaAttempt } from '@/app/generated/prisma/client';
+import type {
+  AttemptSummary,
+  QuestionSet,
+  QuestionSetPreview,
+  QuestionSetSummary,
+} from '@/types/exam';
+
+/**
+ * Maps a Prisma Attempt row into our domain AttemptSummary interface.
+ */
+function mapAttemptSummary(
+  attempt: PrismaAttempt | undefined
+): AttemptSummary | null {
+  if (!attempt) {
+    return null;
+  }
+
+  return {
+    id: attempt.id,
+    scorePercentage: attempt.scorePercentage,
+    correctCount: attempt.correctCount,
+    wrongCount: attempt.wrongCount,
+    unansweredCount: attempt.unansweredCount,
+    totalQuestions: attempt.totalQuestions,
+    timeElapsedSeconds: attempt.timeElapsedSeconds,
+    completedAt: attempt.completedAt,
+    finishReason: attempt.finishReason,
+  };
+}
 
 /**
  * Fetches all question sets optimized for the Home Screen library view.
@@ -22,36 +51,63 @@ export async function getQuestionSetSummaries(): Promise<QuestionSetSummary[]> {
     },
   });
 
-  return rows.map((row) => {
-    const latestAttemptRecord = row.attempts[0];
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    questionCount: row._count.questions,
+    settings: {
+      hasLimitedDuration: row.hasLimitedDuration,
+      durationMinutes: row.durationMinutes,
+      randomizeChoices: row.randomizeChoices,
+    },
+    lastAttempt: mapAttemptSummary(row.attempts[0]),
+  }));
+}
 
-    const lastAttempt: AttemptSummary | null = latestAttemptRecord
-      ? {
-          id: latestAttemptRecord.id,
-          scorePercentage: latestAttemptRecord.scorePercentage,
-          correctCount: latestAttemptRecord.correctCount,
-          wrongCount: latestAttemptRecord.wrongCount,
-          unansweredCount: latestAttemptRecord.unansweredCount,
-          totalQuestions: latestAttemptRecord.totalQuestions,
-          timeElapsedSeconds: latestAttemptRecord.timeElapsedSeconds,
-          completedAt: latestAttemptRecord.completedAt,
-          finishReason: latestAttemptRecord.finishReason,
-        }
-      : null;
-
-    return {
-      id: row.id,
-      title: row.title,
-      description: row.description,
-      questionCount: row._count.questions,
-      settings: {
-        hasLimitedDuration: row.hasLimitedDuration,
-        durationMinutes: row.durationMinutes,
-        randomizeChoices: row.randomizeChoices,
+/**
+ * Fetches lean preview metadata for the Set Preview & Configuration screen,
+ * including single-choice vs. multi-choice counts and the latest attempt.
+ */
+export async function getQuestionSetPreviewById(
+  id: string
+): Promise<QuestionSetPreview | null> {
+  const row = await prisma.questionSet.findUnique({
+    where: { id },
+    include: {
+      questions: {
+        select: { selectionType: true },
       },
-      lastAttempt,
-    };
+      attempts: {
+        orderBy: { completedAt: 'desc' },
+        take: 1,
+      },
+    },
   });
+
+  if (!row) {
+    return null;
+  }
+
+  const singleChoiceCount = row.questions.filter(
+    (q) => q.selectionType === 'select_one'
+  ).length;
+  const multipleChoiceCount = row.questions.length - singleChoiceCount;
+
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    questionCount: row.questions.length,
+    singleChoiceCount,
+    multipleChoiceCount,
+    settings: {
+      hasLimitedDuration: row.hasLimitedDuration,
+      durationMinutes: row.durationMinutes,
+      randomizeChoices: row.randomizeChoices,
+    },
+    lastAttempt: mapAttemptSummary(row.attempts[0]),
+  };
 }
 
 /**
@@ -101,4 +157,3 @@ export async function getQuestionSetById(
     updatedAt: row.updatedAt,
   };
 }
-

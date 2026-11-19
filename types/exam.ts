@@ -67,6 +67,15 @@ export interface QuestionSetSummary {
 }
 
 /**
+ * Extended summary for the Set Preview & Configuration screen,
+ * including the breakdown of single-choice vs. multi-choice questions.
+ */
+export interface QuestionSetPreview extends QuestionSetSummary {
+  readonly singleChoiceCount: number;
+  readonly multipleChoiceCount: number;
+}
+
+/**
  * How a question was answered in a completed attempt.
  */
 export type QuestionReviewStatus = 'correct' | 'wrong' | 'unanswered';
