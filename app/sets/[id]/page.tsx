@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ExamConfigForm } from '@/components/exam/ExamConfigForm';
 import { getQuestionSetPreviewById } from '@/lib/db/question-sets';
 
 export interface SetPreviewPageProps {
@@ -134,12 +135,12 @@ async function SetPreviewLoader({ params }: SetPreviewPageProps) {
           )}
         </Card>
 
-        {/* Configuration Form Slot (Step 5.2) */}
-        <Card padding="lg">
-          <p className="text-sm text-foreground-muted">
-            Exam configuration form will be rendered here in Step 5.2.
-          </p>
-        </Card>
+        {/* Exam Configuration Form */}
+        <ExamConfigForm
+          questionSetId={preview.id}
+          defaultSettings={preview.settings}
+          questionCount={preview.questionCount}
+        />
       </main>
     </div>
   );
