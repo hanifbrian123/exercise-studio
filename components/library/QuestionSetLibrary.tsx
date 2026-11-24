@@ -8,9 +8,17 @@ import {
 } from '@/components/library/FilterToolbar';
 import { QuestionSetCard } from '@/components/library/QuestionSetCard';
 import { AiPromptBanner } from '@/components/library/AiPromptBanner';
+import {
+  JsonEditorModal,
+  type JsonEditorMode,
+} from '@/components/modals/JsonEditorModal';
+import { AiPromptModal } from '@/components/modals/AiPromptModal';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { deleteQuestionSetAction } from '@/actions/question-sets';
+import {
+  deleteQuestionSetAction,
+  getQuestionSetJsonAction,
+} from '@/actions/question-sets';
 import type { QuestionSetSummary } from '@/types/exam';
 
 export interface QuestionSetLibraryProps {
@@ -19,7 +27,8 @@ export interface QuestionSetLibraryProps {
 
 /**
  * Interactive container for the Home Screen Question Sets Library.
- * Handles client-side filtering, searching, and delete confirmations.
+ * Handles client-side filtering, searching, AI prompt generation,
+ * JSON import/editing, and delete confirmations.
  */
 export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
   const [activeFilter, setActiveFilter] = useState<LibraryFilter>('all');
@@ -28,7 +37,11 @@ export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
     null
   );
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [infoNotice, setInfoNotice] = useState<string | null>(null);
+  const [jsonEditorMode, setJsonEditorMode] = useState<JsonEditorMode | null>(
+    null
+  );
+  const [isAiPromptOpen, setIsAiPromptOpen] = useState(false);
+  const [loadJsonError, setLoadJsonError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Compute filter tab counts dynamically (no separate useState needed!)
@@ -84,26 +97,43 @@ export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
     });
   }
 
-  function handlePlaceholderFeature(featureName: string): void {
-    setInfoNotice(
-      `${featureName} will be wired up in Milestone 8 (AI JSON Import/Export).`
-    );
+  function handleOpenEditJson(questionSetId: string): void {
+    const target = questionSets.find((set) => set.id === questionSetId);
+    if (!target) {
+      return;
+    }
+
+    setLoadJsonError(null);
+    startTransition(async () => {
+      const result = await getQuestionSetJsonAction(questionSetId);
+      if (!result.success) {
+        setLoadJsonError(result.error);
+        return;
+      }
+
+      setJsonEditorMode({
+        type: 'edit',
+        questionSetId,
+        title: target.title,
+        initialJson: JSON.stringify(result.data, null, 2),
+      });
+    });
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header
-        onOpenImportModal={() => handlePlaceholderFeature('Add Set (JSON)')}
+        onOpenImportModal={() => setJsonEditorMode({ type: 'create' })}
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-        {infoNotice && (
-          <div className="flex items-center justify-between rounded-xl border border-primary-soft bg-primary-soft/30 px-4 py-3 text-sm text-foreground">
-            <span>{infoNotice}</span>
+        {loadJsonError && (
+          <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>{loadJsonError}</span>
             <button
               type="button"
-              onClick={() => setInfoNotice(null)}
-              className="text-xs font-medium text-primary hover:underline cursor-pointer"
+              onClick={() => setLoadJsonError(null)}
+              className="text-xs font-medium hover:underline cursor-pointer"
             >
               Dismiss
             </button>
@@ -125,9 +155,7 @@ export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
               <QuestionSetCard
                 key={questionSet.id}
                 questionSet={questionSet}
-                onInspectJson={() =>
-                  handlePlaceholderFeature('JSON Editor / Export')
-                }
+                onInspectJson={handleOpenEditJson}
                 onDelete={handleRequestDelete}
               />
             ))}
@@ -161,13 +189,30 @@ export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
 
         <div className="mt-auto pt-4">
           <AiPromptBanner
-            onCopyAiPrompt={() =>
-              handlePlaceholderFeature('AI Prompt Generator')
-            }
-            onImportJson={() => handlePlaceholderFeature('JSON Import Modal')}
+            onCopyAiPrompt={() => setIsAiPromptOpen(true)}
+            onImportJson={() => setJsonEditorMode({ type: 'create' })}
           />
         </div>
       </main>
+
+      {/* AI Prompt Builder Modal */}
+      <AiPromptModal
+        isOpen={isAiPromptOpen}
+        onClose={() => setIsAiPromptOpen(false)}
+        onProceedToImport={() => setJsonEditorMode({ type: 'create' })}
+      />
+
+      {/* JSON Import / Edit Modal (keyed by mode to reset initial state cleanly) */}
+      <JsonEditorModal
+        key={
+          jsonEditorMode?.type === 'edit'
+            ? `edit-${jsonEditorMode.questionSetId}`
+            : jsonEditorMode?.type ?? 'closed'
+        }
+        mode={jsonEditorMode}
+        onClose={() => setJsonEditorMode(null)}
+        onOpenAiPrompt={() => setIsAiPromptOpen(true)}
+      />
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -215,4 +260,3 @@ export function QuestionSetLibrary({ questionSets }: QuestionSetLibraryProps) {
     </div>
   );
 }
-
