@@ -9,6 +9,11 @@ import {
   type ImportQuestionSetInput,
 } from '@/lib/validations/exam-schema';
 
+const TRANSACTION_OPTIONS = {
+  maxWait: 10_000,
+  timeout: 20_000,
+} as const;
+
 const questionSetIdSchema = z.object({
   id: z.string().min(1, 'Question set ID is required'),
 });
@@ -34,25 +39,46 @@ function formatZodError(error: z.ZodError): string {
 }
 
 /**
- * Maps validated Question inputs into Prisma nested create payloads.
+ * Batch-inserts questions and their choices using `createManyAndReturn` + `createMany`
+ * so large question sets (30+ questions) complete in 2 SQL queries instead of 150+.
  */
-function mapQuestionsForCreate(
+async function batchInsertQuestionsAndChoices(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  questionSetId: string,
   questions: ImportQuestionSetInput['questions']
-) {
-  return questions.map((question, questionIndex) => ({
-    questionKey: question.id,
-    questionText: question.questionText,
-    selectionType: question.selectionType,
-    orderIndex: questionIndex,
-    trueAnswerIds: [...question.trueAnswer],
-    choices: {
-      create: question.choices.map((choice, choiceIndex) => ({
-        choiceKey: choice.id,
-        text: choice.text,
-        orderIndex: choiceIndex,
-      })),
-    },
-  }));
+): Promise<void> {
+  const createdQuestions = await tx.question.createManyAndReturn({
+    data: questions.map((question, questionIndex) => ({
+      questionSetId,
+      questionKey: question.id,
+      questionText: question.questionText,
+      selectionType: question.selectionType,
+      orderIndex: questionIndex,
+      trueAnswerIds: [...question.trueAnswer],
+    })),
+    select: { id: true, questionKey: true },
+  });
+
+  const questionIdByKey = new Map(
+    createdQuestions.map((q) => [q.questionKey, q.id])
+  );
+
+  const choiceRows = questions.flatMap((question) => {
+    const dbQuestionId = questionIdByKey.get(question.id);
+    if (!dbQuestionId) {
+      return [];
+    }
+    return question.choices.map((choice, choiceIndex) => ({
+      questionId: dbQuestionId,
+      choiceKey: choice.id,
+      text: choice.text,
+      orderIndex: choiceIndex,
+    }));
+  });
+
+  if (choiceRows.length > 0) {
+    await tx.choice.createMany({ data: choiceRows });
+  }
 }
 
 /**
@@ -69,18 +95,20 @@ export async function createQuestionSetAction(
   const data = parsed.data;
 
   try {
-    await prisma.questionSet.create({
-      data: {
-        title: data.title,
-        description: data.description,
-        hasLimitedDuration: data.settings.hasLimitedDuration,
-        durationMinutes: data.settings.durationMinutes,
-        randomizeChoices: data.settings.randomizeChoices,
-        questions: {
-          create: mapQuestionsForCreate(data.questions),
+    await prisma.$transaction(async (tx) => {
+      const createdSet = await tx.questionSet.create({
+        data: {
+          title: data.title,
+          description: data.description,
+          hasLimitedDuration: data.settings.hasLimitedDuration,
+          durationMinutes: data.settings.durationMinutes,
+          randomizeChoices: data.settings.randomizeChoices,
         },
-      },
-    });
+        select: { id: true },
+      });
+
+      await batchInsertQuestionsAndChoices(tx, createdSet.id, data.questions);
+    }, TRANSACTION_OPTIONS);
 
     revalidatePath('/');
     return { success: true };
@@ -114,11 +142,6 @@ export async function updateQuestionSetAction(
 
   try {
     await prisma.$transaction(async (tx) => {
-      // Replace existing questions (Choice rows cascade-delete automatically)
-      await tx.question.deleteMany({
-        where: { questionSetId: idParsed.data.id },
-      });
-
       await tx.questionSet.update({
         where: { id: idParsed.data.id },
         data: {
@@ -127,12 +150,16 @@ export async function updateQuestionSetAction(
           hasLimitedDuration: data.settings.hasLimitedDuration,
           durationMinutes: data.settings.durationMinutes,
           randomizeChoices: data.settings.randomizeChoices,
-          questions: {
-            create: mapQuestionsForCreate(data.questions),
-          },
         },
       });
-    });
+
+      // Replace existing questions (Choice rows cascade-delete automatically)
+      await tx.question.deleteMany({
+        where: { questionSetId: idParsed.data.id },
+      });
+
+      await batchInsertQuestionsAndChoices(tx, idParsed.data.id, data.questions);
+    }, TRANSACTION_OPTIONS);
 
     revalidatePath('/');
     revalidatePath(`/sets/${idParsed.data.id}`);
@@ -141,7 +168,8 @@ export async function updateQuestionSetAction(
     console.error('Failed to update question set:', error);
     return {
       success: false,
-      error: 'Could not update the question set. Please verify it still exists.',
+      error:
+        'Could not update the question set. Please check your connection and try again.',
     };
   }
 }
